@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Leave Requests | HR Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/my_leaves.css' %}">
+</head>
+<body>
+    <button class="nav-btn" onclick="history.back()">
+        <i class="fas fa-arrow-left"></i> Back
+    </button>
+
+    <div class="container">
+        <h2>My Leave Requests</h2>
+        
+        <div class="header-actions">
+            <a href="/leave/apply" class="new-leave-btn">
+                <i class="fas fa-plus"></i> New Leave Request
+            </a>
+        </div>
+
+        <div class="leave-list">
+            {% for leave in leaves %}
+                <div class="leave-item {{ leave.status|lower }}">
+                    <div class="leave-details">
+                        <div class="leave-dates">
+                            <i class="far fa-calendar-alt"></i>
+                            {{ leave.start_date }} to {{ leave.end_date }}
+                        </div>
+                        <div class="leave-type">
+                            {{ leave.leave_type|default:"Annual Leave" }}
+                            
+                        </div>
+                    </div>
+                    <div class="leave-status status-{{ leave.status|lower }}">
+                        {{ leave.status }}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="far fa-calendar-check"></i>
+                    </div>
+                    <div class="empty-text">No leave requests found</div>
+                    <p>You haven't applied for any leave yet. Click the button above to request time off.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if is_manager %}
+        <div class="manager-actions">
+            <a href="/leave_requests" class="manager-btn">
+                <i class="fas fa-tasks"></i> Manage Team Leaves
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Add subtle animation to leave items when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const leaveItems = document.querySelectorAll('.leave-item');
+            leaveItems.forEach((item, index) => {
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(20px)';
+                item.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                
+                setTimeout(() => {
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, 100 + (index * 100));
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+

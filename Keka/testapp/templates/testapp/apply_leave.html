@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apply for Leave | HR Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/apply_leave.css' %}">
+</head>
+<body>
+  <div class="container">
+    <h2><i class="fas fa-calendar-plus"></i> Apply for Leave</h2>
+    <form method="post" id="leaveForm">
+      {% csrf_token %}
+      
+      <div class="form-group">
+        <label for="{{ form.leave_type.id_for_label }}"><i class="fas fa-tag"></i> Leave Type</label>
+        {{ form.leave_type }}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ form.start_date.id_for_label }}"><i class="fas fa-calendar-day"></i> Start Date</label>
+          {{ form.start_date }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.end_date.id_for_label }}"><i class="fas fa-calendar-day"></i> End Date</label>
+          {{ form.end_date }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div id="durationDisplay" class="duration-display">
+          <i class="fas fa-clock"></i> <span id="daysCount">0</span> day(s) leave requested
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.reason.id_for_label }}"><i class="fas fa-comment-alt"></i> Reason</label>
+        {{ form.reason }}
+        <small style="display: block; margin-top: 5px; color: var(--secondary-color);">Please provide details about your leave request</small>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="secondary" onclick="history.back()">
+          <i class="fas fa-arrow-left"></i> Cancel
+        </button>
+        <button type="submit" class="primary">
+          <i class="fas fa-paper-plane"></i> Submit Request
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Set minimum date to today
+    document.addEventListener("DOMContentLoaded", function () {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const minDate = `${yyyy}-${mm}-${dd}`;
+
+      document.querySelectorAll('input[type="date"]').forEach(dateInput => {
+        dateInput.setAttribute('min', minDate);
+      });
+
+      // Calculate duration between dates
+      const startDateInput = document.querySelector('input[name="start_date"]');
+      const endDateInput = document.querySelector('input[name="end_date"]');
+      const durationDisplay = document.getElementById('durationDisplay');
+      const daysCount = document.getElementById('daysCount');
+
+      function calculateDuration() {
+        if (startDateInput.value && endDateInput.value) {
+          const start = new Date(startDateInput.value);
+          const end = new Date(endDateInput.value);
+          
+          // Swap dates if end is before start
+          if (end < start) {
+            [startDateInput.value, endDateInput.value] = [endDateInput.value, startDateInput.value];
+            return calculateDuration();
+          }
+          
+          const diffTime = Math.abs(end - start);
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+          
+          daysCount.textContent = diffDays;
+          durationDisplay.style.display = 'block';
+        } else {
+          durationDisplay.style.display = 'none';
+        }
+      }
+
+      startDateInput.addEventListener('change', calculateDuration);
+      endDateInput.addEventListener('change', calculateDuration);
+
+      // Form validation
+      const form = document.getElementById('leaveForm');
+      form.addEventListener('submit', function(e) {
+        if (!startDateInput.value || !endDateInput.value) {
+          e.preventDefault();
+          alert('Please select both start and end dates');
+        } else if (new Date(endDateInput.value) < new Date(startDateInput.value)) {
+          e.preventDefault();
+          alert('End date cannot be before start date');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

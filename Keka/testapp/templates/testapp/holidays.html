@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Upcoming Holidays</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --accent-color: #4cc9f0;
+            --text-color: #2b2d42;
+            --light-bg: #f8f9fa;
+            --border-radius: 16px;
+            --box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            --card-bg: #ffffff;
+            --highlight-color: #f72585;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: var(--text-color);
+            background-color: var(--light-bg);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .holiday-container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .holiday-panel {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            transform: translateY(0) scale(1);
+            transition: var(--transition);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .holiday-panel:hover {
+            transform: translateY(-5px) scale(1.01);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .panel-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.3rem;
+            position: relative;
+        }
+        
+        .panel-header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 2px;
+        }
+        
+        #holiday-count {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 1rem;
+            margin-left: 8px;
+            font-weight: 500;
+        }
+        
+        .holiday-card {
+            padding: 2rem;
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.6s ease-out;
+            position: relative;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .holiday-card.active {
+            display: block;
+        }
+        
+        .holiday-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            opacity: 0.9;
+        }
+        
+        .holiday-name {
+            font-weight: 700;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--text-color);
+            position: relative;
+            display: inline-block;
+        }
+        
+        .holiday-name::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+            border-radius: 3px;
+            transform: scaleX(0.8);
+        }
+        
+        .holiday-date {
+            font-size: 1.1rem;
+            color: #5a5a72;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 500;
+        }
+        
+        .holiday-date i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+        
+        .countdown {
+            background: rgba(67, 97, 238, 0.1);
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            margin: 1.5rem auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            max-width: 90%;
+            transition: var(--transition);
+        }
+        
+        .countdown.today {
+            background: rgba(76, 201, 240, 0.2);
+            color: var(--secondary-color);
+            font-weight: 600;
+        }
+        
+        .countdown.tomorrow {
+            background: rgba(67, 97, 238, 0.2);
+            color: var(--secondary-color);
+        }
+        
+        .countdown.passed {
+            background: rgba(108, 117, 125, 0.1);
+            color: #6c757d;
+        }
+        
+        .countdown i {
+            font-size: 1.2rem;
+        }
+        
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 2rem 0 1.5rem;
+        }
+        
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .dot:hover {
+            transform: scale(1.3);
+            background: var(--accent-color);
+        }
+        
+        .dot.active {
+            background: var(--primary-color);
+            width: 28px;
+            border-radius: 6px;
+            transform: scale(1.1);
+        }
+        
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 2rem 2rem;
+            gap: 15px;
+        }
+        
+        .nav-button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(67, 97, 238, 0.2);
+        }
+        
+        .nav-button:hover {
+            background: var(--secondary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(67, 97, 238, 0.3);
+        }
+        
+        .nav-button:active {
+            transform: translateY(0);
+        }
+        
+        .nav-button:disabled {
+            background: #f0f0f0;
+            color: #b0b0b0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .empty-state {
+            padding: 3rem 2rem;
+            text-align: center;
+            color: #7a7a8c;
+        }
+        
+        .empty-state i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            opacity: 0.7;
+        }
+        
+        .empty-state p {
+            font-size: 1.2rem;
+            margin: 0;
+        }
+        
+        @media (max-width: 500px) {
+            .holiday-panel {
+                max-width: 350px;
+            }
+            
+            .holiday-card {
+                padding: 1.5rem;
+            }
+            
+            .holiday-name {
+                font-size: 1.3rem;
+            }
+            
+            .navigation {
+                padding: 0 1.5rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="holiday-container">
+        <div class="holiday-panel">
+            <div class="panel-header">
+                Upcoming Holidays
+                <span id="holiday-count"></span>
+            </div>
+            
+            {% if holidays %}
+                {% for holiday in holidays %}
+                    <div class="holiday-card{% if forloop.first %} active{% endif %}" data-date="{{ holiday.date|date:'Y-m-d' }}">
+                        <div class="holiday-icon">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div class="holiday-name">{{ holiday.name }}</div>
+                        <div class="holiday-date">
+                            <i class="far fa-calendar"></i>
+                            {{ holiday.date }}
+                        </div>
+                        <div class="countdown" id="countdown-{{ forloop.counter0 }}">
+                            <i class="far fa-clock"></i>
+                            <span class="countdown-text"></span>
+                        </div>
+                        <div class="progress-dots">
+                            {% for _ in holidays %}
+                                <div class="dot{% if forloop.parentloop.counter0 == forloop.counter0 %} active{% endif %}"></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+                
+                <div class="navigation">
+                    <button class="nav-button" id="prev-button" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                        Previous
+                    </button>
+                    <button class="nav-button" id="next-button">
+                        Next
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-calendar-times"></i>
+                    <p>No upcoming holidays found</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.holiday-card');
+            const prevButton = document.getElementById('prev-button');
+            const nextButton = document.getElementById('next-button');
+            const dots = document.querySelectorAll('.dot');
+            const holidayCount = document.getElementById('holiday-count');
+            
+            let currentIndex = 0;
+            
+            // Update holiday count badge
+            if (holidayCount && cards.length > 0) {
+                holidayCount.textContent = `${cards.length}`;
+            }
+            
+            // Initialize countdown timers
+            cards.forEach((card, index) => {
+                const dateString = card.getAttribute('data-date');
+                if (dateString) {
+                    updateCountdown(index, dateString);
+                }
+            });
+            
+            // Set up countdown interval
+            setInterval(() => {
+                cards.forEach((card, index) => {
+                    const dateString = card.getAttribute('data-date');
+                    if (dateString) {
+                        updateCountdown(index, dateString);
+                    }
+                });
+            }, 1000);
+            
+            // Navigation functions
+            function showHoliday(index) {
+                if (index < 0 || index >= cards.length) return;
+                
+                // Hide current card
+                cards[currentIndex].classList.remove('active');
+                dots[currentIndex].classList.remove('active');
+                
+                // Update index
+                currentIndex = index;
+                
+                // Show new card
+                cards[currentIndex].classList.add('active');
+                dots[currentIndex].classList.add('active');
+                
+                // Update button states
+                prevButton.disabled = currentIndex === 0;
+                nextButton.disabled = currentIndex === cards.length - 1;
+            }
+            
+            function showNextHoliday() {
+                if (currentIndex < cards.length - 1) {
+                    showHoliday(currentIndex + 1);
+                }
+            }
+            
+            function showPrevHoliday() {
+                if (currentIndex > 0) {
+                    showHoliday(currentIndex - 1);
+                }
+            }
+            
+            // Event listeners
+            nextButton.addEventListener('click', showNextHoliday);
+            prevButton.addEventListener('click', showPrevHoliday);
+            
+            // Dot navigation
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    showHoliday(index);
+                });
+            });
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight') showNextHoliday();
+                if (e.key === 'ArrowLeft') showPrevHoliday();
+            });
+            
+            // Countdown function
+            function updateCountdown(index, dateString) {
+                const countdownElement = document.getElementById(`countdown-${index}`);
+                if (!countdownElement) return;
+                
+                const countdownText = countdownElement.querySelector('.countdown-text');
+                const targetDate = new Date(dateString);
+                const now = new Date();
+                
+                // Set time to 00:00:00 for both dates
+                targetDate.setHours(0, 0, 0, 0);
+                now.setHours(0, 0, 0, 0);
+                
+                const diffTime = targetDate - now;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                // Reset classes
+                countdownElement.className = 'countdown';
+                countdownElement.innerHTML = '<i class="far fa-clock"></i><span class="countdown-text"></span>';
+                const textElement = countdownElement.querySelector('.countdown-text');
+                
+                if (diffDays === 0) {
+                    textElement.textContent = "Today!";
+                    countdownElement.classList.add('today');
+                } else if (diffDays < 0) {
+                    textElement.textContent = "Already passed";
+                    countdownElement.classList.add('passed');
+                } else if (diffDays === 1) {
+                    textElement.textContent = "Tomorrow";
+                    countdownElement.classList.add('tomorrow');
+                } else {
+                    textElement.textContent = `${diffDays} days remaining`;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

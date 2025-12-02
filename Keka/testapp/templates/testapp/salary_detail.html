@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+        {% if salary %}
+            Salary Slip: {{ salary.employee.ename }} — {{ salary.month }}/{{ salary.year }}
+        {% else %}
+            Payslip Status
+        {% endif %}
+    </title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        
+        .salary-slip {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-top: 20px;
+            position: relative;
+            page-break-after: avoid;
+            page-break-inside: avoid;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+        
+        .header h2 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 22px;
+        }
+        
+        .header .period {
+            color: #7f8c8d;
+            font-weight: normal;
+            font-size: 14px;
+        }
+        
+        .company-info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .company-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .section {
+            margin-bottom: 15px;
+        }
+        
+        .section-title {
+            background-color: #f1f1f1;
+            padding: 6px 12px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #2c3e50;
+            border-left: 4px solid #3498db;
+            margin-bottom: 10px;
+        }
+        
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 13px;
+        }
+        
+        .detail-item {
+            margin-bottom: 8px;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            color: #7f8c8d;
+            display: block;
+            margin-bottom: 2px;
+            font-size: 12px;
+        }
+        
+        .detail-value {
+            color: #2c3e50;
+        }
+        
+        .amount {
+            font-weight: bold;
+            color: #27ae60;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #eee;
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .previous-button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            /* hidden by default, will be shown via JS if message exists */
+            display: inline-flex;
+        }
+        
+        .download-button {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .previous-button:hover {
+            background-color: #2980b9;
+        }
+        
+        .download-button:hover {
+            background-color: #219653;
+        }
+        
+        #message {
+            color: red;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 16px;
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            
+            .salary-slip {
+                box-shadow: none;
+                padding: 20px;
+                margin: 0;
+            }
+            
+            .action-buttons {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .previous-button, .download-button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+    <!-- Include html2pdf library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div id="message" style="display:none;"></div>
+
+    <div class="action-buttons">
+        <button class="previous-button" id="previous-button" title="Go Back">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+            </svg>
+            Previous
+        </button>
+        {% if salary %}
+        <button class="download-button" id="download-pdf" title="Download as PDF">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+            </svg>
+            Download PDF
+        </button>
+        {% endif %}
+    </div>
+
+    {% if salary %}
+    <div class="salary-slip">
+        <div class="company-info">
+            <div class="company-name">ORAI ROBOTICS</div>
+            <div>Sarjapur Road</div>
+            <div>Banglore, Karnataka - 562125</div>
+        </div>
+        
+        <div class="header">
+            <h2>SALARY SLIP</h2>
+            <div class="period">For the month of {{ salary.month }}/{{ salary.year }}</div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Employee Information</div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Employee Name</span>
+                    <span class="detail-value">{{ salary.employee.ename }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Employee ID</span>
+                    <span class="detail-value">{{ salary.employee.eno }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Designation</span>
+                    <span class="detail-value">{{ salary.employee.erole }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">PAN Number</span>
+                    <span class="detail-value">{{ salary.employee.epan }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Attendance Details</div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Total Working Days</span>
+                    <span class="detail-value">{{ salary.total_working_days }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Working Days</span>
+                    <span class="detail-value">{{ salary.present_days }}</span>
+                </div>
+              
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Salary Details</div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Gross Salary</span>
+                    <span class="detail-value amount">₹{{ salary.gross_salary }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Net Payable</span>
+                    <span class="detail-value amount">₹{{ salary.net_salary }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-title">Bank Details</div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Bank Name</span>
+                    <span class="detail-value">{{ salary.employee.ebankname }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Account Number</span>
+                    <span class="detail-value">{{ salary.employee.ebankno }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">IFSC Code</span>
+                    <span class="detail-value">{{ salary.employee.eifsc }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>This is a system generated salary slip and does not require signature.</p>
+            <p>For any queries, please contact HR department.</p>
+        </div>
+    </div>
+    {% else %}
+    <script>
+        // If no salary slip, show message & show previous button
+        window.addEventListener('DOMContentLoaded', () => {
+            const messageDiv = document.getElementById('message');
+            const prevButton = document.getElementById('previous-button');
+            messageDiv.textContent = 'No pay slips generated.';
+            messageDiv.style.display = 'block';
+            prevButton.style.display = 'inline-flex';
+            // Hide download button as no salary slip
+            const downloadBtn = document.getElementById('download-pdf');
+            if(downloadBtn) downloadBtn.style.display = 'none';
+        });
+    </script>
+    {% endif %}
+
+    <script>
+        // Download as PDF functionality
+        document.getElementById('download-pdf')?.addEventListener('click', function() {
+            document.querySelector('.action-buttons').style.display = 'none';
+
+            const element = document.querySelector('.salary-slip');
+            const opt = {
+                margin: 10,
+                filename: 'Salary_Slip_{{ salary.employee.ename }}_{{ salary.month }}_{{ salary.year }}.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                document.querySelector('.action-buttons').style.display = 'flex';
+            });
+        });
+
+        // Previous button functionality
+        document.getElementById('previous-button').addEventListener('click', function() {
+            window.history.back();
+        });
+    </script>
+</body>
+</html>

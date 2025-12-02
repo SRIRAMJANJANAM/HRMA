@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Team Members | {{ current_employee.edepartment }}</title>
+    <link rel="stylesheet" href="{% static 'css/team.css' %}">
+    <style>
+      /* Card Actions Container */
+.card-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(58, 134, 255, 0.15);
+    justify-content: flex-start; /* Changed from flex-end to flex-start */
+    flex-wrap: wrap; /* Ensures buttons wrap on small screens */
+}
+
+/* Edit Profile Button */
+.edit-profile-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    background-color: rgba(58, 134, 255, 0.1);
+    color: var(--primary);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid rgba(58, 134, 255, 0.3);
+    transition: all 0.3s ease;
+    white-space: nowrap; /* Prevents text wrapping */
+}
+
+.edit-profile-btn:hover {
+    background-color: var(--primary);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(58, 134, 255, 0.2);
+}
+
+.edit-profile-btn::before {
+    content: "✏️";
+    margin-right: 6px;
+    font-size: 0.9rem;
+}
+
+/* Regularize Attendance Button */
+.regularize-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    transition: all 0.3s ease;
+    white-space: nowrap; /* Prevents text wrapping */
+}
+
+.regularize-btn:hover {
+    background: linear-gradient(135deg, var(--primary-dark), #6a2bc9);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(131, 56, 236, 0.2);
+}
+
+.regularize-btn::before {
+    content: "🕒";
+    margin-right: 6px;
+    font-size: 0.9rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+    .card-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .edit-profile-btn,
+    .regularize-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* New styles for the generate payslips form */
+#generate-payslips-form {
+    margin: 20px 0;
+    padding: 15px;
+    border: 1px solid rgba(58, 134, 255, 0.3);
+    border-radius: 8px;
+    background-color: rgba(58, 134, 255, 0.05);
+    max-width: 400px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+#generate-payslips-form label {
+    flex: 0 0 50px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+#generate-payslips-form input {
+    flex: 1 1 80px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(58, 134, 255, 0.4);
+    font-size: 1rem;
+}
+
+#generate-payslips-form button {
+    padding: 8px 16px;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+}
+
+#generate-payslips-form button:hover {
+    background-color: #2c6cd1;
+}
+
+@media (max-width: 480px) {
+    #generate-payslips-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #generate-payslips-form label,
+    #generate-payslips-form input,
+    #generate-payslips-form button {
+        flex: 1 1 100%;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <!-- Navigation (unchanged) -->
+    <nav class="nav-container">
+        <div class="nav-title">Team Directory</div>
+        <a href="/attendance"><button class="nav-btn">Dashboard</button></a>
+    </nav>
+
+    <div class="main-container">
+        <header class="department-header">
+            <div class="department-icon">👥</div>
+            <h1 class="department-title">{{ current_employee.edepartment }} Team</h1>
+            <p class="department-subtitle">Meet the talented professionals driving innovation in our department</p>
+        </header>
+
+        {% if is_top_manager %}
+        <form id="generate-payslips-form" method="get" action="{% url 'generate_team_payslips' %}">
+            <label for="month">Month:</label>
+            <input type="number" name="month" id="month" min="1" max="12" value="{{ today.month }}" required>
+            <label for="year">Year:</label>
+            <input type="number" name="year" id="year" min="2000" max="2100" value="{{ today.year }}" required>
+            <button type="submit">Generate Payslips for Team</button>
+        </form>
+        {% endif %}
+
+        <strong>Team Members</strong>
+        <div class="team-grid">
+            {% for item in team_status %}
+            {% with emp=item.employee %}
+            <div class="team-card" style="--order: {{ forloop.counter }};" onclick="toggleCard(this)">
+                <div class="card-header">
+                    <div class="card-avatar">{{ emp.ename|first|upper }}</div>
+                    <div class="card-info">
+                        <h3 class="card-name">{{ emp.ename }}</h3>
+                        <span class="card-role">{{ emp.erole }}</span>
+                        <p class="card-department">{{ emp.edepartment }}</p>
+                    </div>
+                </div>
+
+                <div class="card-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Contact</span>
+                        <span class="detail-value">
+                            <a href="tel:{{ emp.ephno }}">{{ emp.ephno }}</a>
+                        </span>
+                    </div>
+
+                    <div class="detail-item">
+                        <span class="detail-label">Email</span>
+                        <span class="detail-value">
+                            <a href="mailto:{{ emp.email }}">{{ emp.email }}</a>
+                        </span>
+                    </div>
+
+                    <div class="detail-item">
+                        <span class="detail-label">Status Today</span>
+                        <span class="detail-value">
+                            {% if item.status == "On Leave" %}
+                                🛌 On Leave ({{ item.leave_type }})
+                            {% elif item.status == "On Time" %}
+                                🟢 On Time
+                            {% elif item.status == "Late" %}
+                                🔴 Late by {{ item.late_by }} mins
+                            {% elif item.status == "No Clock In" %}
+                                ⚠️ No Clock In
+                            {% else %}
+                                ❓ No Record
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if is_top_manager %}
+                    <div class="card-actions">
+                        <a href="{% url 'edit_employee_profile' emp.pk %}" class="edit-btn">Edit Profile</a>
+                    
+                        <a href="{% url 'set_employee_salary' emp.pk %}" class="edit-profile-btn">💰 Set Salary</a>
+                        <a href="{% url 'generate_salary' emp.pk %}" class="regularize-btn">📄 Generate Salary</a>
+                    </div>
+                    {% endif %}
+                
+                </div>
+
+                <button class="toggle-btn" aria-label="Toggle details"></button>
+            </div>
+            {% endwith %}
+            {% empty %}
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>No Team Members Found</h3>
+                <p>There are currently no members in your department.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- On Time Members Section -->
+        <section class="status-section on-time-section">
+            <h2 class="section-title">🟢 On Time Members</h2>
+            <div class="team-grid">
+                {% for item in team_status %}
+                    {% if item.status == "On Time" %}
+                        {% with emp=item.employee %}
+                        <div class="team-card" style="--order: {{ forloop.counter }};" onclick="toggleCard(this)">
+                            <div class="card-header">
+                                <div class="card-avatar">{{ emp.ename|first|upper }}</div>
+                                <div class="card-info">
+                                    <h3 class="card-name">{{ emp.ename }}</h3>
+                                    <span class="card-role">{{ emp.erole }}</span>
+                                    <p class="card-department">{{ emp.edepartment }}</p>
+                                </div>
+                            </div>
+
+                            <div class="card-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Contact</span>
+                                    <span class="detail-value">
+                                        <a href="tel:{{ emp.ephno }}">{{ emp.ephno }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Email</span>
+                                    <span class="detail-value">
+                                        <a href="mailto:{{ emp.email }}">{{ emp.email }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Status Today</span>
+                                    <span class="status-value on-time-status">
+                                        🟢 On Time
+                                    </span>
+                                </div>
+
+                                {% if is_top_manager %}
+                                <div class="card-actions">
+                                   
+                                    <a href="{% url 'regularize_attendance' emp.pk %}" class="regularize-btn">Regularize Attendance</a>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <button class="toggle-btn" aria-label="Toggle details"></button>
+                        </div>
+                        {% endwith %}
+                    {% endif %}
+                {% empty %}
+                    <p>No On Time members found.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Late Members Section -->
+        <section class="status-section late-section">
+            <h2 class="section-title">🔴 Late Members</h2>
+            <div class="team-grid">
+                {% for item in team_status %}
+                    {% if item.status == "Late" %}
+                        {% with emp=item.employee %}
+                        <div class="team-card" style="--order: {{ forloop.counter }};" onclick="toggleCard(this)">
+                            <div class="card-header">
+                                <div class="card-avatar">{{ emp.ename|first|upper }}</div>
+                                <div class="card-info">
+                                    <h3 class="card-name">{{ emp.ename }}</h3>
+                                    <span class="card-role">{{ emp.erole }}</span>
+                                    <p class="card-department">{{ emp.edepartment }}</p>
+                                </div>
+                            </div>
+
+                            <div class="card-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Contact</span>
+                                    <span class="detail-value">
+                                        <a href="tel:{{ emp.ephno }}">{{ emp.ephno }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Email</span>
+                                    <span class="detail-value">
+                                        <a href="mailto:{{ emp.email }}">{{ emp.email }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Status Today</span>
+                                    <span class="status-value late-status">
+                                        🔴 Late by {{ item.late_by }} mins
+                                    </span>
+                                </div>
+
+                                {% if is_top_manager %}
+                                <div class="card-actions">
+                                   
+                                    <a href="{% url 'regularize_attendance' emp.pk %}" class="regularize-btn">Regularize Attendance</a>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <button class="toggle-btn" aria-label="Toggle details"></button>
+                        </div>
+                        {% endwith %}
+                    {% endif %}
+                {% empty %}
+                    <p>No Late members found.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- On Leave Members Section -->
+        <section class="status-section on-leave-section">
+            <h2 class="section-title">🛌 On Leave Members</h2>
+            <div class="team-grid">
+                {% for item in team_status %}
+                    {% if item.status == "On Leave" %}
+                        {% with emp=item.employee %}
+                        <div class="team-card" style="--order: {{ forloop.counter }};" onclick="toggleCard(this)">
+                            <div class="card-header">
+                                <div class="card-avatar">{{ emp.ename|first|upper }}</div>
+                                <div class="card-info">
+                                    <h3 class="card-name">{{ emp.ename }}</h3>
+                                    <span class="card-role">{{ emp.erole }}</span>
+                                    <p class="card-department">{{ emp.edepartment }}</p>
+                                </div>
+                            </div>
+
+                            <div class="card-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Contact</span>
+                                    <span class="detail-value">
+                                        <a href="tel:{{ emp.ephno }}">{{ emp.ephno }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Email</span>
+                                    <span class="detail-value">
+                                        <a href="mailto:{{ emp.email }}">{{ emp.email }}</a>
+                                    </span>
+                                </div>
+
+                                <div class="detail-item">
+                                    <span class="detail-label">Status Today</span>
+                                    <span class="status-value on-leave-status">
+                                        🛌 On Leave ({{ item.leave_type }})
+                                    </span>
+                                </div>
+
+                                {% if is_top_manager %}
+                                <div class="card-actions">
+                                    
+                                    <a href="{% url 'regularize_attendance' emp.pk %}" class="regularize-btn">Regularize Attendance</a>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <button class="toggle-btn" aria-label="Toggle details"></button>
+                        </div>
+                        {% endwith %}
+                    {% endif %}
+                {% empty %}
+                    <p>No On Leave members found.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        function toggleCard(card) {
+            if (!card.classList.contains('active')) {
+                document.querySelectorAll('.team-card.active').forEach(activeCard => {
+                    activeCard.classList.remove('active');
+                });
+            }
+            card.classList.toggle('active');
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.team-card')) {
+                document.querySelectorAll('.team-card.active').forEach(card => {
+                    card.classList.remove('active');
+                });
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.team-card');
+            cards.forEach((card, index) => {
+                card.style.setProperty('--order', index);
+            });
+        });
+    </script>
+</body>
+</html>

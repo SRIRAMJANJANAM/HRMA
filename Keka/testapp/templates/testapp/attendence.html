@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SLAFEE - Attendance System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    /* Notification Styles */
+.notification-dropdown {
+  position: relative;
+  display: inline-block;
+  margin-right: 15px;
+}
+
+.notification-btn {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font-size: 1.2rem;
+  cursor: pointer;
+  position: relative;
+  padding: 5px 10px;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background-color: var(--color-danger);
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+}
+
+.notification-dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background-color: var(--color-bg);
+  min-width: 300px;
+  max-height: 400px;
+  overflow-y: auto;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+  border-radius: 8px;
+  z-index: 1000;
+  padding: 10px 0;
+}
+
+.notification-dropdown-content.show {
+  display: block;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 15px 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notification-header h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.notification-header a {
+  font-size: 0.8rem;
+  color: var(--color-primary);
+}
+
+.notification-item {
+  display: flex;
+  padding: 10px 15px;
+  text-decoration: none;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border-light);
+  transition: background-color 0.2s;
+}
+
+.notification-item:hover {
+  background-color: var(--color-bg-light);
+}
+
+.notification-item.unread {
+  background-color: var(--color-bg-light);
+}
+
+.notification-icon {
+  font-size: 1.2rem;
+  margin-right: 10px;
+  color: var(--color-primary);
+}
+
+.notification-content {
+  flex: 1;
+}
+
+.notification-message {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.notification-time {
+  color: var(--color-gray);
+  font-size: 0.8rem;
+}
+
+.notification-empty {
+  padding: 15px;
+  text-align: center;
+  color: var(--color-gray);
+}
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/attendance" class="logo">
+        <i class="fas fa-robot logo-icon"></i>SLAFEE
+      </a>
+      <div class="hamburger" id="hamburger">
+        <div></div>
+        <div></div>
+        <div></div>
+      </div>
+      <div class="nav-links" id="nav-links">
+        <a href="/attendance"><i class="fas fa-home"></i> Home</a>
+        {% if user.is_manager %}
+        <a href="/leave/requests"><i class="fas fa-tasks"></i> Approvals</a>
+        {% else %}
+        <a href="/my_leaves"><i class="fas fa-calendar-check"></i> My Leaves</a>
+        {% endif %}
+        <a href="/leave/apply"><i class="fas fa-calendar-plus"></i> Apply Leave</a>
+        <a href="/team"><i class="fas fa-users"></i> Team</a>
+        {% now "n" as current_month %}
+        {% now "Y" as current_year %}
+        <a href="{% url 'salary_detail' employee.eno current_month current_year %}">
+          <i class="fas fa-dollar-sign"></i> Salary
+        </a>
+      </div>
+      <div class="profile-container">
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+          <i class="fas fa-moon"></i>
+        </button>
+        
+        <!-- Notification Bell -->
+        <div class="notification-dropdown">
+          <button class="notification-btn" id="notificationBtn">
+            <i class="fas fa-bell"></i>
+            {% if unread_notifications > 0 %}
+            <span class="notification-badge">{{ unread_notifications }}</span>
+            {% endif %}
+          </button>
+          <div class="notification-dropdown-content" id="notificationDropdown">
+            <div class="notification-header">
+              <h4>Notifications</h4>
+              <a href="{% url 'notifications' %}">View All</a>
+            </div>
+            {% for notification in notifications %}
+            <a href="{% url 'mark_notification_read' notification.id %}" class="notification-item {% if not notification.is_read %}unread{% endif %}">
+              <div class="notification-icon">
+                {% if notification.notification_type == 'leave_approval' %}
+                <i class="fas fa-check-circle"></i>
+                {% elif notification.notification_type == 'leave_rejection' %}
+                <i class="fas fa-times-circle"></i>
+                {% elif notification.notification_type == 'salary_generated' %}
+                <i class="fas fa-money-bill-wave"></i>
+                {% else %}
+                <i class="fas fa-info-circle"></i>
+                {% endif %}
+              </div>
+              <div class="notification-content">
+                <p class="notification-message">{{ notification.message }}</p>
+                <small class="notification-time">{{ notification.created_at|timesince }} ago</small>
+              </div>
+            </a>
+            {% empty %}
+            
+            {% endfor %}
+          </div>
+        </div>
+        
+        <a href="/profile">
+          <button class="profile-btn">
+            <i class="fas fa-user-circle"></i> {{ user.username }}
+          </button>
+        </a>
+      </div>
+    </div>
+  </nav>
+  <!-- Main Content -->
+  <main>
+    <div class="attendance-grid">
+      <!-- Today's Attendance Card -->
+      <div class="attendance-card">
+        <div class="card-header">
+          <h3 class="card-title">Today's Attendance</h3>
+          <i class="fas fa-calendar-day card-icon"></i>
+        </div>
+        <div class="attendance-info">
+          <div class="info-row">
+            <span class="info-label">Date:</span>
+            <span class="info-value">{{ attendance.date }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Status:</span>
+            <span class="info-value">
+              {% if not attendance.clock_in %}
+                <span class="status-badge status-absent">Not Clocked In</span>
+              {% elif not attendance.clock_out %}
+                <span class="status-badge status-present">Working</span>
+              {% else %}
+                <span class="status-badge status-present">Completed</span>
+              {% endif %}
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Clock In:</span>
+            <span class="info-value">{{ attendance.clock_in|default:"--:--" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Clock Out:</span>
+            <span class="info-value">{{ attendance.clock_out|default:"Not clocked out yet" }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Hours Worked:</span>
+            <span class="info-value" id="effective-hours">--:--</span>
+          </div>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          {% if not attendance.clock_in %}
+            <button type="submit" name="action" value="clock_in" class="clock-btn clock-in">
+              <i class="fas fa-sign-in-alt"></i> Clock In
+            </button>
+          {% elif not attendance.clock_out %}
+            <button type="submit" name="action" value="clock_out" class="clock-btn clock-out">
+              <i class="fas fa-sign-out-alt"></i> Clock Out
+            </button>
+          {% endif %}
+        </form>
+      </div>
+
+      <!-- Current Time Card -->
+      <div class="attendance-card">
+        <div class="card-header">
+          <h3 class="card-title">Current Time</h3>
+          <i class="fas fa-clock card-icon"></i>
+        </div>
+        <div class="attendance-info">
+          <div style="text-align: center; padding: 1rem 0;">
+            <p id="current-time" style="font-size: 1.8rem; font-weight: 700; color: var(--color-primary);">
+              Loading time...
+            </p>
+            <p style="color: var(--color-gray); margin-top: 0.5rem;">
+              <i class="fas fa-map-marker-alt"></i> {{ user.location|default:"India" }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance Records Section -->
+    <div class="records-section">
+      <div class="section-header">
+        <h3 class="section-title">Attendance History</h3>
+        <form method="get">
+          <select name="filter" id="filter" class="filter-select" onchange="this.form.submit()">
+            <option value="today" {% if filter_option == "today" %}selected{% endif %}>Today</option>
+            <option value="last_7_days" {% if filter_option == "last_7_days" %}selected{% endif %}>Last 7 Days</option>
+            <option value="last_30_days" {% if filter_option == "last_30_days" %}selected{% endif %}>Last 30 Days</option>
+            <option value="last_month" {% if filter_option == "last_month" %}selected{% endif %}>Last Month</option>
+          </select>
+        </form>
+      </div>
+
+      {% if attendance_records %}
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Clock In</th>
+              <th>Clock Out</th>
+              <th>Hours</th>
+              <th>Status</th>
+              <th>Late By(Min)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in attendance_records %}
+              {% if record.status == "On Leave" %}
+                <tr>
+                  <td data-label="Date">{{ record.date }}</td>
+                  <td colspan="5" data-label="Leave">
+                    <span class="status-badge status-leave">
+                      <i class="fas fa-umbrella-beach"></i> {{ record.leave_type }}
+                    </span>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td data-label="Date">{{ record.date }}</td>
+                  <td data-label="Clock In">
+                    {% if record.clock_in %}
+                      {{ record.clock_in|date:"h:i A" }}
+                    {% else %} -- {% endif %}
+                  </td>
+                  <td data-label="Clock Out">
+                    {% if record.clock_out %}
+                      {{ record.clock_out|date:"h:i A" }}
+                    {% else %} -- {% endif %}
+                  </td>
+                  <td data-label="Hours">{{ record.hours_worked|default:"--" }}</td>
+                  <td data-label="Status">
+                    {% if record.status == "Present" %}
+                      <span class="status-badge status-present">
+                        <i class="fas fa-check-circle"></i> {{ record.status }}
+                      </span>
+                    {% elif record.status == "Late" %}
+                      <span class="status-badge status-late">
+                        <i class="fas fa-clock"></i> {{ record.status }}
+                      </span>
+                    {% else %}
+                      <span class="status-badge status-absent">
+                        <i class=""></i> {{ record.status }}
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td data-label="Late By">{{ record.late_by|default:"--" }}</td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">
+            <i class="far fa-calendar-times"></i>
+          </div>
+          <div class="empty-text">No attendance records found</div>
+          <p>There are no records for the selected time period.</p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script>
+    // Hamburger Menu Toggle
+    const hamburger = document.getElementById('hamburger');
+    const navLinks = document.getElementById('nav-links');
+    
+    hamburger.addEventListener('click', () => {
+      navLinks.classList.toggle('show');
+      hamburger.classList.toggle('active');
+    });
+
+    // Theme Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+      
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      
+      // Update icon
+      const themeIcon = document.querySelector('.theme-toggle i');
+      themeIcon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    }
+
+    // Initialize theme
+    (function initTheme() {
+      const savedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const html = document.documentElement;
+      
+      if (savedTheme) {
+        html.setAttribute('data-theme', savedTheme);
+      } else if (prefersDark) {
+        html.setAttribute('data-theme', 'dark');
+      }
+      
+      // Set correct icon
+      const currentTheme = html.getAttribute('data-theme');
+      const themeIcon = document.querySelector('.theme-toggle i');
+      themeIcon.className = currentTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    })();
+
+    // Current Time Display
+    function updateCurrentTime() {
+      const now = new Date();
+      const options = {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      };
+      const timeString = now.toLocaleTimeString('en-US', options);
+      document.getElementById('current-time').textContent = timeString;
+    }
+    
+    updateCurrentTime();
+    setInterval(updateCurrentTime, 1000);
+
+    // Effective Hours Calculation
+    const clockInStr = "{{ attendance.clock_in|date:'c'|default:'' }}";
+    const clockOutStr = "{{ attendance.clock_out|date:'c'|default:'' }}";
+    const clockInTime = clockInStr ? new Date(clockInStr) : null;
+    const clockOutTime = clockOutStr ? new Date(clockOutStr) : null;
+
+    function formatDuration(ms) {
+      if (!ms) return "--:--";
+      
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      return `${hours}:${minutes}`;
+    }
+
+    function updateEffectiveHours() {
+      const display = document.getElementById('effective-hours');
+      
+      if (!clockInTime) {
+        display.textContent = '--:--';
+        return;
+      }
+      
+      const endTime = clockOutTime || new Date();
+      const duration = endTime - clockInTime;
+      display.textContent = formatDuration(duration);
+    }
+
+    updateEffectiveHours();
+    if (clockInTime && !clockOutTime) {
+      setInterval(updateEffectiveHours, 1000); // Update every minute
+    }
+
+    // Confirmation for clock out
+    const clockOutBtn = document.querySelector('.clock-out');
+    if (clockOutBtn) {
+      clockOutBtn.addEventListener('click', (e) => {
+        if (!confirm('Are you sure you want to clock out?')) {
+          e.preventDefault();
+        }
+      });
+    }
+  </script>
+
+   <script>
+    // Notification dropdown toggle
+    const notificationBtn = document.getElementById('notificationBtn');
+    const notificationDropdown = document.getElementById('notificationDropdown');
+    
+    notificationBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notificationDropdown.classList.toggle('show');
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.notification-dropdown')) {
+        notificationDropdown.classList.remove('show');
+      }
+    });
+
+    // Existing JavaScript code...
+  </script>
+</body>
+</html>

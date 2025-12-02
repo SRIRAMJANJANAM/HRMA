@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | ORAI</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --accent-color: #4895ef;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --unread-bg: #f0f7ff;
+            --success-color: #4cc9f0;
+            --danger-color: #f72585;
+            --warning-color: #ff9e00;
+        }
+        
+        body {
+            background-color: #f5f7fb;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .notification-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        }
+        
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .notification-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        
+        .back-btn:hover {
+            transform: translateX(-2px);
+            background-color: rgba(67, 97, 238, 0.1);
+        }
+        
+        .notification-item {
+            padding: 1.5rem;
+            margin-bottom: 0.75rem;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .notification-item.unread {
+            background-color: var(--unread-bg);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .notification-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+            border-color: rgba(67, 97, 238, 0.2);
+        }
+        
+        .notification-type {
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .notification-message {
+            color: var(--dark-color);
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+        
+        .notification-time {
+            color: #6c757d;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .notification-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+        
+        .icon-approval {
+            background-color: rgba(46, 204, 113, 0.1);
+            color: #2ecc71;
+        }
+        
+        .icon-rejection {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: #e74c3c;
+        }
+        
+        .icon-salary {
+            background-color: rgba(39, 174, 96, 0.1);
+            color: #27ae60;
+        }
+        
+        .icon-attendance {
+            background-color: rgba(52, 152, 219, 0.1);
+            color: #3498db;
+        }
+        
+        .icon-default {
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+        }
+        
+        .mark-all-btn {
+            background-color: var(--primary-color);
+            border: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .mark-all-btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-1px);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 0;
+        }
+        
+        .empty-icon {
+            font-size: 3rem;
+            color: #adb5bd;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+        
+        .empty-text {
+            font-size: 1.25rem;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .badge-unread {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 10px;
+            height: 10px;
+            background-color: var(--success-color);
+            border-radius: 50%;
+        }
+        
+        .notification-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        @media (max-width: 768px) {
+            .notification-container {
+                padding: 1.5rem;
+                margin: 1rem;
+                border-radius: 12px;
+            }
+            
+            .notification-title {
+                font-size: 1.5rem;
+            }
+            
+            .notification-item {
+                padding: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="notification-container">
+    <div class="notification-header">
+        <div class="d-flex align-items-center gap-3">
+            <button onclick="window.history.back()" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="notification-title">
+                <i class="fas fa-bell"></i> Notifications
+            </h1>
+        </div>
+        {% if notifications %}
+        <a href="{% url 'mark_all_notifications_read' %}" class="btn btn-primary mark-all-btn">
+            <i class="fas fa-check-double"></i> Mark All as Read
+        </a>
+        {% endif %}
+    </div>
+
+    {% if notifications %}
+    <div class="notification-list">
+        {% for notification in notifications %}
+        
+            <div class="notification-item {% if not notification.is_read %}unread{% endif %}">
+                {% if not notification.is_read %}
+                <span class="badge-unread"></span>
+                {% endif %}
+
+                <div class="notification-type">
+                    <span class="notification-icon 
+                        {% if notification.notification_type == 'leave_approval' %}icon-approval
+                        {% elif notification.notification_type == 'leave_rejection' %}icon-rejection
+                        {% elif notification.notification_type == 'salary_generated' %}icon-salary
+                        {% elif notification.notification_type == 'attendance_regularization' %}icon-attendance
+                        {% else %}icon-default{% endif %}">
+                        {% if notification.notification_type == 'leave_approval' %}
+                        <i class="fas fa-check-circle"></i>
+                        {% elif notification.notification_type == 'leave_rejection' %}
+                        <i class="fas fa-times-circle"></i>
+                        {% elif notification.notification_type == 'salary_generated' %}
+                        <i class="fas fa-money-bill-wave"></i>
+                        {% elif notification.notification_type == 'attendance_regularization' %}
+                        <i class="fas fa-user-clock"></i>
+                        {% else %}
+                        <i class="fas fa-info-circle"></i>
+                        {% endif %}
+                    </span>
+                    {{ notification.get_notification_type_display }}
+                </div>
+
+                <p class="notification-message">{{ notification.message }}</p>
+
+                <div class="notification-actions">
+                    <small class="notification-time">
+                        <i class="far fa-clock"></i> {{ notification.created_at|timesince }} ago
+                    </small>
+                </div>
+            </div>
+       
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="far fa-bell-slash"></i>
+        </div>
+        <h3 class="empty-text">No notifications yet</h3>
+        <p class="text-muted">When you have notifications, they'll appear here.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
