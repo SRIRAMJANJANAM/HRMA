@@ -150,6 +150,6 @@ DEFAULT_FROM_EMAIL = 'sriramjanjanam13@gmail.com'
 
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://0013ef8adbe6.ngrok-free.app',
+    'https://869f172154dd.ngrok-free.app',
     # add other domains if necessary
 ]
